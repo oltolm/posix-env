@@ -23,6 +23,7 @@ jobs:
   select:
     runs-on: ubuntu-latest
     outputs:
+      brush: ${{ steps.recipes.outputs.brush }}
       recipes: ${{ steps.recipes.outputs.recipes }}
       count: ${{ steps.recipes.outputs.count }}
       changed: ${{ steps.recipes.outputs.changed }}
@@ -68,27 +69,21 @@ jobs:
                 Sort-Object -Unique
             )
             $selected = $recipeChanges
-            if ($changed -match '^(build\.cmd|tools/fetch\.ps1|\.github/workflows/build\.yml)$') {
+            if ($changed -match '^(build\.cmd|tools/fetch\.ps1|\.github/workflows/build\.yml|\.github/actions/setup/action\.yml)$') {
               $selected = @($selected + 'zlib' | Sort-Object -Unique)
             }
           }
 
-          # posix-env needs the new brush at test time. When both change,
-          # build them on one runner so the local channel contains it.
-          $buildBrushFirst = 'brush' -in $selected -and 'posix-env' -in $selected
-          if ($buildBrushFirst) {
-            $selected = @($selected | Where-Object { $_ -ne 'brush' })
-          }
-          $matrix = @($selected | ForEach-Object {
-            @{
-              recipe = $_
-              build_brush_first = $buildBrushFirst -and $_ -eq 'posix-env'
-            }
-          })
+          # Every recipe builds and tests with brush. A changed brush is built
+          # first in its own job, and the other recipes use it from there.
+          $brush = 'brush' -in $selected
+          $others = @($selected | Where-Object { $_ -ne 'brush' })
+          $matrix = @($others | ForEach-Object { @{ recipe = $_ } })
           $json = ConvertTo-Json -InputObject $matrix -Compress
           $changedJson = ConvertTo-Json -InputObject @($recipeChanges) -Compress
+          "brush=$($brush.ToString().ToLowerInvariant())" >> $env:GITHUB_OUTPUT
           "recipes=$json" >> $env:GITHUB_OUTPUT
-          "count=$($selected.Count)" >> $env:GITHUB_OUTPUT
+          "count=$($others.Count)" >> $env:GITHUB_OUTPUT
           "changed=$changedJson" >> $env:GITHUB_OUTPUT
           "changed_count=$($recipeChanges.Count)" >> $env:GITHUB_OUTPUT
           if ($selected.Count) {
@@ -97,9 +92,48 @@ jobs:
             'No recipes changed.'
           }
 
-  build:
+  brush:
     needs: select
-    if: needs.select.outputs.count != '0'
+    if: needs.select.outputs.brush == 'true'
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: ./.github/actions/setup
+
+      - name: Build brush
+        shell: cmd
+        env:
+          POSIX_ENV_BOOTSTRAP_CHANNEL: https://oltolm.github.io/posix-env/channel
+        run: build.cmd brush
+
+      - name: Check package output
+        shell: powershell
+        run: |
+          $packages = @(Get-ChildItem output\win-64\brush-*.conda)
+          if ($packages.Count -eq 0) { throw 'The build produced no brush package.' }
+          $packages | ForEach-Object Name
+
+      - name: Upload packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: packages-brush-${{ github.sha }}
+          path: |
+            output/win-64/*.conda
+            output/win-64/repodata.json
+            output/noarch/*.conda
+            output/noarch/repodata.json
+          if-no-files-found: error
+          retention-days: 14
+
+  build:
+    needs: [select, brush]
+    # Runs after the brush job, or without it when brush is unchanged.
+    if: >-
+      always() && !cancelled() &&
+      needs.select.result == 'success' &&
+      needs.select.outputs.count != '0' &&
+      needs.brush.result != 'failure'
     runs-on: windows-2025
     strategy:
       fail-fast: false
@@ -108,42 +142,37 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - name: Install external UCRT64 toolchain
-        id: msys2
-        uses: msys2/setup-msys2@v2
+      - uses: ./.github/actions/setup
+
+      - name: Download this run's brush
+        if: needs.select.outputs.brush == 'true'
+        uses: actions/download-artifact@v5
         with:
-          msystem: UCRT64
-          update: true
-          install: >-
-            perl
-            mingw-w64-ucrt-x86_64-gcc
-            mingw-w64-ucrt-x86_64-rust
-            mingw-w64-ucrt-x86_64-cmake
-            mingw-w64-ucrt-x86_64-ninja
+          name: packages-brush-${{ github.sha }}
+          path: ${{ runner.temp }}/brush-channel
 
-      - name: Locate external toolchain
+      - name: Use this run's brush
+        if: needs.select.outputs.brush == 'true'
         shell: powershell
-        env:
-          MSYS2_LOCATION: ${{ steps.msys2.outputs.msys2-location }}
         run: |
-          $toolchain = Join-Path $env:MSYS2_LOCATION 'ucrt64\bin'
-          $compiler = Join-Path $toolchain 'gcc.exe'
-          if (-not (Test-Path -LiteralPath $compiler)) {
-            throw "UCRT64 compiler not found at $compiler"
+          $ErrorActionPreference = 'Stop'
+          $channel = Join-Path $env:RUNNER_TEMP 'brush-channel'
+          # The artifact keeps win-64/ and noarch/ only when it has files
+          # in both; a channel needs both indexes.
+          $win64 = Join-Path $channel 'win-64'
+          if (-not (Test-Path $win64)) {
+            $files = @(Get-ChildItem -LiteralPath $channel -File)
+            New-Item -ItemType Directory -Path $win64 | Out-Null
+            $files | Move-Item -Destination $win64
           }
-          "POSIX_ENV_TOOLCHAIN=$toolchain" >> $env:GITHUB_ENV
-          & $compiler --version
-
-      - name: Download pinned build tools
-        shell: powershell
-        run: tools\fetch.ps1
-
-      - name: Build brush before posix-env
-        if: matrix.build_brush_first
-        shell: cmd
-        env:
-          POSIX_ENV_BOOTSTRAP_CHANNEL: https://oltolm.github.io/posix-env/channel
-        run: build.cmd brush
+          $noarch = Join-Path $channel 'noarch'
+          if (-not (Test-Path (Join-Path $noarch 'repodata.json'))) {
+            New-Item -ItemType Directory -Force -Path $noarch | Out-Null
+            '{"info":{"subdir":"noarch"},"packages":{},"packages.conda":{}}' |
+              Set-Content -Encoding ascii -LiteralPath (Join-Path $noarch 'repodata.json')
+          }
+          Get-ChildItem -LiteralPath $win64 | ForEach-Object Name
+          "POSIX_ENV_EXTRA_CHANNEL=$(([Uri]($channel + '\')).AbsoluteUri.TrimEnd('/'))" >> $env:GITHUB_ENV
 
       - name: Build ${{ matrix.recipe }}
         shell: cmd
@@ -172,8 +201,12 @@ jobs:
           retention-days: 14
 
   smoke:
-    needs: [select, build]
-    if: needs.select.outputs.changed_count != '0'
+    needs: [select, brush, build]
+    # The brush job or the build matrix may be skipped, but none may fail.
+    if: >-
+      always() && !cancelled() &&
+      !contains(needs.*.result, 'failure') &&
+      needs.select.outputs.changed_count != '0'
     runs-on: windows-2025
     steps:
       - uses: actions/checkout@v5
@@ -236,8 +269,11 @@ jobs:
           }
 
   publish:
-    needs: [select, build, smoke]
+    needs: [select, brush, build, smoke]
     if: >-
+      always() && !cancelled() &&
+      needs.smoke.result == 'success' &&
+      !contains(needs.*.result, 'failure') &&
       needs.select.outputs.changed_count != '0' &&
       (github.event_name == 'push' || inputs.publish)
     runs-on: windows-2025
