@@ -1,0 +1,88 @@
+From 168d717b43ecf6fadf760b7574cc8d6839ce19c0 Mon Sep 17 00:00:00 2001
+From: Oleg Tolmatcev <oleg.tolmatcev@gmail.com>
+Date: Thu, 26 Nov 2026 14:35:09 +0100
+Subject: [PATCH] fix(windows): drop the CR before trailing newlines in command
+ substitution
+
+Native Windows programs write CRLF to text-mode stdout, so every value
+captured with $(...) kept a trailing CR. GCC's configure, for example,
+compares $(gcc --print-prog-name=...) with a plain file name and
+misdetected an LTO plugin.
+
+Drop one CR before each trailing newline, as busybox-w32's shell does.
+A CR elsewhere in the output is data and stays, as in bash.
+
+Assisted-by: Claude Code:claude-opus-5-5
+
+Rebased for brush 0.5.0.
+Assisted-by: Codex:GPT-6
+---
+ brush-core/src/commands.rs | 51 ++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 51 insertions(+)
+
+diff --git a/brush-core/src/commands.rs b/brush-core/src/commands.rs
+index 962e9b1a..3a31a879 100644
+--- a/brush-core/src/commands.rs
++++ b/brush-core/src/commands.rs
+@@ -898,6 +898,9 @@ pub(crate) async fn invoke_command_in_subshell_and_get_output(
+ 
+     let output_str = async_reader.read_to_string().await?;
+ 
++    #[cfg(windows)]
++    let output_str = drop_trailing_crs(output_str);
++
+     // Now observe the command's completion.
+     let run_result = cmd_join_handle.await?;
+     let cmd_result = run_result?;
+@@ -1034,3 +1037,51 @@ mod tests {
+         }
+     }
+ }
++
++/// Native Windows programs write CRLF to text-mode stdout, so the value of
++/// $(...) would keep the CR before the newlines it strips. Drop one CR before
++/// each trailing newline, as busybox-w32's shell does; a CR elsewhere in the
++/// output is data and stays.
++#[cfg(windows)]
++fn drop_trailing_crs(mut output: String) -> String {
++    let bytes = output.as_bytes();
++    let mut end = bytes.len();
++    let mut newlines = 0;
++    while end > 0 && bytes[end - 1] == b'\n' {
++        newlines += 1;
++        end -= 1;
++        if end > 0 && bytes[end - 1] == b'\r' {
++            end -= 1;
++        }
++    }
++    if end + newlines < output.len() {
++        output.truncate(end);
++        output.extend(std::iter::repeat_n('\n', newlines));
++    }
++    output
++}
++
++#[cfg(test)]
++#[cfg(windows)]
++mod crlf_tests {
++    use super::drop_trailing_crs;
++
++    #[test]
++    fn command_substitution_drops_cr_before_trailing_lf() {
++        assert_eq!(
++            drop_trailing_crs("liblto_plugin.so\r\n".into()),
++            "liblto_plugin.so\n"
++        );
++        assert_eq!(drop_trailing_crs("a\r\nb\r\n\r\n".into()), "a\r\nb\n\n");
++        assert_eq!(drop_trailing_crs("a\r\r\n".into()), "a\r\n");
++    }
++
++    /// A CR that does not end the output is data, as in libtool's CR-aware
++    /// `nm` patterns.
++    #[test]
++    fn command_substitution_keeps_other_cr() {
++        assert_eq!(drop_trailing_crs("a\rb\n".into()), "a\rb\n");
++        assert_eq!(drop_trailing_crs("a\r".into()), "a\r");
++        assert_eq!(drop_trailing_crs("a\nb".into()), "a\nb");
++    }
++}

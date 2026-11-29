@@ -22,7 +22,7 @@ source:
       - 0006-feat-windows-accept-POSIX-signal-names-and-numbers-i.patch
       - 0008-fix-don-t-deadlock-on-here-docs-larger-than-the-pipe.patch
       - 0009-feat-windows-add-the-umask-builtin.patch
-      - 0010-fix-windows-convert-CRLF-to-LF-in-command-substituti.patch
+      - 0010-fix-windows-drop-the-CR-before-trailing-newlines-in-.patch
       - 0011-fix-parser-remove-backslashes-inside-backquotes-as-P.patch
       - 0012-fix-windows-join-PATH-entries-and-command-names-with.patch
       - 0013-fix-windows-quote-wildcard-arguments-passed-to-nativ.patch
@@ -46,7 +46,7 @@ source:
     target_directory: docs
 
 build:
-  number: 1
+  number: 2
   script:
     interpreter: brush
     file: build.sh
@@ -65,6 +65,9 @@ tests:
         - bash -c "f() { echo ok; }; f" | findstr /b ok || exit /b 1
         # esac and a subshell's ")" on one line (patch 0023).
         - sh -c "(case x in x) echo ok;; esac)" | findstr /b ok || exit /b 1
+        # $(...) drops the CR before trailing newlines and keeps inner ones (patch 0010).
+        - sh -c "test \"$(cmd /c echo hi)\" = hi" || exit /b 1
+        - sh -c "x=$(cmd /c 'echo a& echo b'); test \"${x#a??}\" = b" || exit /b 1
         # A case pattern's ")" in a command substitution (patch 0024).
         - sh -c "echo $(case x in x) echo ok;; esac)" | findstr /b ok || exit /b 1
         # A file without #! is interpreted by brush after ERROR_BAD_EXE_FORMAT (patch 0028).
