@@ -41,12 +41,13 @@ source:
       - 0032-feat-windows-rm-and-cat-builtins.patch
       - 0033-fix-windows-reserve-an-8-MiB-main-thread-stack.patch
       - 0034-feat-source-BASH_ENV-in-non-interactive-shells.patch
+      - 0035-fix-windows-pass-libtool-s-cmd-c-echo-as-cmd-c-echo.patch
   - url: https://github.com/reubeno/brush/releases/download/brush-shell-v${{ version }}/brush-docs.tar.gz
     sha256: 4ee772d5842be84c99f2a2ca5aac905bc2d6a7b7229955371129f4f7e19eb677
     target_directory: docs
 
 build:
-  number: 2
+  number: 3
   script:
     interpreter: brush
     file: build.sh
@@ -68,6 +69,8 @@ tests:
         # $(...) drops the CR before trailing newlines and keeps inner ones (patch 0010).
         - sh -c "test \"$(cmd /c echo hi)\" = hi" || exit /b 1
         - sh -c "x=$(cmd /c 'echo a& echo b'); test \"${x#a??}\" = b" || exit /b 1
+        # libtool's "cmd //c echo" runs as "cmd /c echo" (patch 0035).
+        - sh -c "test \"$(cmd //c echo C:/x)\" = C:/x" || exit /b 1
         # A case pattern's ")" in a command substitution (patch 0024).
         - sh -c "echo $(case x in x) echo ok;; esac)" | findstr /b ok || exit /b 1
         # A file without #! is interpreted by brush after ERROR_BAD_EXE_FORMAT (patch 0028).
