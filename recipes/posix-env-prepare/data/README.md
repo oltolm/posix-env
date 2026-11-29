@@ -13,7 +13,7 @@ source fixes are applied here.
 | Patch | Origin | Purpose |
 |---|---|---|
 | `libtool-*-normal-abspath` | brush patch 0015 | Recognize drive letters and consume them before splitting a path into components |
-| `libtool-*-to-host-path*`, `libtool-*-convert-core-msys-to-w32` | brush patch 0021; the 2.2 variants use the complete functions bundled with GCC/binutils | Replace MSYS `cmd //c` conversion with native path handling |
+| `libtool-*-to-host-pathlist*` | brush patch 0021; the 2.2 variant uses the complete function bundled with GCC/binutils | Convert path lists with drive letters natively: MSYS conversion turned `:` into `;`, which `cmd //c echo` alone does not. brush runs `cmd //c echo` as `cmd /c echo` (brush patch 0035), so single paths need no change |
 | `libtool-wrapper-executable` | brush patch 0026 | Find the wrapper through `_pgmptr` instead of potentially extensionless `argv[0]` |
 | `libtool-wrapper-symlinks` | brush patch 0027 | Resolve the wrapper's final Windows path through symbolic links |
 | `gettext-source-directory-*` | brush patch 0015 | Recognize drive-letter source paths when generating `po/POTFILES` |

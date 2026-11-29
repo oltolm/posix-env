@@ -1,12 +1,12 @@
 package:
   name: posix-env-prepare
-  version: 0.1.0
+  version: 0.1.2
 
 source:
   path: .
 
 build:
-  number: 2
+  number: 0
   script:
     interpreter: brush
     content:

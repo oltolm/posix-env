@@ -37,7 +37,7 @@ An unsupported or edited patch context is an error; no files are then changed.
 HELP
     exit 0;
 }
-if ($version) { print "posix-env-prepare 0.1.0\n"; exit 0 }
+if ($version) { print "posix-env-prepare 0.1.2\n"; exit 0 }
 die "posix-env-prepare: expected at most one source directory\n" if @ARGV > 1;
 die "posix-env-prepare: unknown project '$project'\n"
     unless $project =~ /\A(?:auto|gcc|binutils|generic)\z/;

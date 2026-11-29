@@ -73,7 +73,7 @@ is($status, 0, 'help succeeds');
 like($output, qr/--dry-run/, 'help describes dry run');
 ($status, $output) = run_prepare('--version');
 is($status, 0, 'version succeeds');
-like($output, qr/posix-env-prepare 0\.1\.0/, 'tool version');
+like($output, qr/posix-env-prepare 0\.1\.2/, 'tool version');
 
 for my $project (qw(gcc binutils)) {
     my $tree = fixture($project, "$project source with spaces");
@@ -91,7 +91,8 @@ for my $project (qw(gcc binutils)) {
     my $lt = read_file("$tree/ltmain.sh");
     like($lt, qr/find_executable \(_pgmptr\)/, 'wrapper finds its executable');
     like($lt, qr/GetFinalPathNameByHandleA/, 'wrapper follows Windows symlinks');
-    unlike($lt, qr/cmd \/\/c/, 'native path conversion avoids MSYS command syntax');
+    unlike($lt, qr/cmd \/\/c echo "\$func_to_host_pathlist_tmp1"/, 'path-list conversion avoids MSYS command syntax');
+    like($lt, qr/\( cmd \/\/c echo "\$1" \)/, 'single-path conversion left to the shell');
     like($lt, qr/fixture tail: preserve this/, 'unrelated text survives');
     is(read_file("$tree/unrelated.txt"), "keep\r\n\x1a\0\xff", 'unrelated binary file untouched');
     like(read_file("$tree/config/po.m4"), qr/\[A-Za-z\]:/, 'gettext macro accepts drive paths');
@@ -164,14 +165,12 @@ SH
         my $calls = <<'SH';
 test_func_normal_abspath 'C:/one/../two'
 printf '%s\n' "$func_normal_abspath_result"
-test_func_to_host_path 'C:/one'
-printf '%s\n' "$func_to_host_path_result"
 test_func_to_host_pathlist 'C:/one:D:/two'
 printf '%s\n' "$func_to_host_pathlist_result"
 SH
         ($status, $output) = run_shell($preamble . $functions . $calls);
         is($status, 0, 'prepared path functions run without brush substitutions');
-        is($output, "C:/two\nC:\\\\one\nC:\\\\one;D:\\\\two\n", 'drive letters and path-list separators survive conversion');
+        is($output, "C:/two\nC:\\\\one;D:\\\\two\n", 'drive letters and path-list separators survive conversion');
         ($status, $output) = run_shell($preamble . $functions . "test_func_emit_cwrapperexe_src\n");
         is($status, 0, 'prepared wrapper generator runs without brush substitutions');
         like($output, qr/find_executable \(_pgmptr\)/, 'emitted C uses the executable path');
@@ -181,6 +180,19 @@ C
         ok(index($output, $unc_test) >= 0, 'emitted C preserves the UNC prefix escapes');
     }
 }
+
+# Libtool 2.4.6's func_to_host_path only dispatches, and it has no
+# func_to_host_pathlist; its cmd //c echo is left to the shell.
+my $lt246 = fixture('libtool-2.4.6', 'libtool 2.4.6');
+($status, $output) = run_prepare($lt246);
+is($status, 0, 'Libtool 2.4.6 preparation succeeds');
+my $lt246_text = read_file("$lt246/ltmain.sh");
+like($lt246_text, qr/\( cmd \/\/c echo "\$1" \)/, 'Libtool 2.4.6 leaves cmd //c echo to the shell');
+like($lt246_text, qr/^func_to_host_path \(\)\n\{\n  \$debug_cmd\n/m, 'Libtool 2.4.6 dispatcher untouched');
+like($lt246_text, qr/find_executable \(_pgmptr\)/, 'Libtool 2.4.6 wrapper finds its executable');
+like($lt246_text, qr/fixture tail: preserve this/, 'Libtool 2.4.6 unrelated text survives');
+($status, $output) = run_prepare($lt246);
+like($output, qr/^0 file\(s\) changed\./m, 'Libtool 2.4.6 second run changes nothing');
 
 my $conflict = fixture('gcc', 'conflict');
 my $modified = read_file("$conflict/gcc/testsuite/lib/target-libpath.exp");

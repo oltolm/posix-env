@@ -34,7 +34,9 @@ project. `--project=generic` applies only the bundled build-script fixes.
 
 ## What it changes
 
-- Libtool's handling of drive-letter paths and MSYS-specific path conversion.
+- Libtool's handling of drive-letter paths and path lists. Libtool's
+  `cmd //c echo` for single paths needs no change: brush runs it as
+  `cmd /c echo`.
 - Libtool's Windows executable wrappers, including their own executable path
   and symbolic-link resolution.
 - Gettext's source-directory handling in the relevant macros and generated

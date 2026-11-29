@@ -10,24 +10,8 @@
       ]
     },
     {
-      "id": "libtool-native-path-conversion",
-      "probe": "^func_convert_core_msys_to_w32\\s*\\(\\)",
-      "variants": [
-        "libtool-2.4.6-convert-core-msys-to-w32.patch",
-        "libtool-2.6-convert-core-msys-to-w32.patch"
-      ]
-    },
-    {
-      "id": "libtool-host-path",
-      "probe": "^func_to_host_path\\s*\\(\\)",
-      "variants": [
-        "libtool-2.2-to-host-path.patch",
-        "libtool-2.4-to-host-path.patch"
-      ]
-    },
-    {
       "id": "libtool-host-path-list",
-      "probe": "^func_to_host_pathlist\\s*\\(\\)",
+      "probe": "^func_to_host_pathlist\\s*\\(\\)\\s*\\{\\s*func_to_host_pathlist_result=",
       "variants": [
         "libtool-2.2-to-host-pathlist.patch",
         "libtool-2.4-to-host-pathlist.patch",
