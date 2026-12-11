@@ -1,10 +1,10 @@
 diff --git a/crates/semantic/src/interpreters/compilers/compiler_recognition.rs b/crates/semantic/src/interpreters/compilers/compiler_recognition.rs
-index 8dfbca8..d19710f 100644
+index ded7565..62d01ab 100644
 --- a/crates/semantic/src/interpreters/compilers/compiler_recognition.rs
 +++ b/crates/semantic/src/interpreters/compilers/compiler_recognition.rs
-@@ -104,6 +104,12 @@ impl CompilerRecognizer {
-         //    itself (`CachingProbe`) so the cost is at most
-         //    one fork+exec per unique compiler path per process.
+@@ -99,6 +99,12 @@ impl CompilerRecognizer {
+         //    Without local lookups nothing may be run here, so an unhinted
+         //    ambiguous name is Clang (see `CompilerHints::without_local_lookups`).
          let filename = executable_path.file_name().and_then(|n| n.to_str()).unwrap_or("");
 +        // Windows programs carry their extension: cc.exe is cc.
 +        #[cfg(windows)]
@@ -12,11 +12,11 @@ index 8dfbca8..d19710f 100644
 +            Some(n) if filename.is_char_boundary(n) && filename[n..].eq_ignore_ascii_case(".exe") => &filename[..n],
 +            _ => filename,
 +        };
-         if AMBIGUOUS_NAMES.contains(&filename)
-             && let Some(t) = self.probe_canonical(executable_path)
-         {
+         if AMBIGUOUS_NAMES.contains(&filename) {
+             if !self.local_lookups {
+                 return Some(CompilerType::compiler("clang"));
 diff --git a/crates/semantic/src/interpreters/compilers/probe.rs b/crates/semantic/src/interpreters/compilers/probe.rs
-index c7a3e81..79298d4 100644
+index 8647c1c..9d2c194 100644
 --- a/crates/semantic/src/interpreters/compilers/probe.rs
 +++ b/crates/semantic/src/interpreters/compilers/probe.rs
 @@ -30,11 +30,11 @@
@@ -58,6 +58,15 @@ index c7a3e81..79298d4 100644
  impl<P: CompilerProbe> CompilerProbe for CachingProbe<P> {
      fn probe(&self, executable_path: &Path) -> Option<CompilerType> {
          if let Some(&hit) = self.cache.borrow().get(executable_path) {
+@@ -99,7 +99,7 @@ impl<P: CompilerProbe> CompilerProbe for CachingProbe<P> {
+ /// - in unit tests of `CompilerRecognizer` that want to exercise the
+ ///   regex/hint layer deterministically without depending on whatever
+ ///   `cc`/`c++` resolve to on the host.
+-#[cfg_attr(all(unix, not(test)), allow(dead_code, reason = "on a Unix lib build neither use applies"))]
++#[cfg_attr(all(any(unix, windows), not(test)), allow(dead_code, reason = "a library build uses neither probe"))]
+ pub(crate) struct NoProbe;
+ 
+ impl CompilerProbe for NoProbe {
 @@ -110,6 +110,8 @@ impl CompilerProbe for NoProbe {
  
  #[cfg(unix)]
@@ -126,7 +135,7 @@ index c7a3e81..79298d4 100644
      use intercept::environment::{KEY_OS_MACOS_PRELOAD_PATH, KEY_OS_PRELOAD_PATH};
      use std::os::unix::process::CommandExt;
      use std::path::Path;
-@@ -347,38 +383,6 @@ mod unix {
+@@ -341,38 +377,6 @@ mod unix {
          }
      }
  
@@ -165,7 +174,7 @@ index c7a3e81..79298d4 100644
      #[cfg(test)]
      mod tests {
          //! Requirements: recognition-ambiguous-name-probe
-@@ -599,3 +603,85 @@ mod unix {
+@@ -593,3 +597,85 @@ mod unix {
          }
      }
  }
@@ -251,17 +260,3 @@ index c7a3e81..79298d4 100644
 +        }
 +    }
 +}
-diff --git a/crates/semantic/src/interpreters/compilers/probe.rs b/crates/semantic/src/interpreters/compilers/probe.rs
-index e0e9d34..5d4e2f1 100644
---- a/crates/semantic/src/interpreters/compilers/probe.rs
-+++ b/crates/semantic/src/interpreters/compilers/probe.rs
-@@ -99,7 +99,7 @@ impl<P: CompilerProbe> CompilerProbe for CachingProbe<P> {
- /// - in unit tests of `CompilerRecognizer` that want to exercise the
- ///   regex/hint layer deterministically without depending on whatever
- ///   `cc`/`c++` resolve to on the host.
--#[cfg_attr(all(unix, not(test)), allow(dead_code, reason = "on a Unix lib build neither use applies"))]
-+#[cfg_attr(all(any(unix, windows), not(test)), allow(dead_code, reason = "a library build uses neither probe"))]
- pub(crate) struct NoProbe;
-
- impl CompilerProbe for NoProbe {
-
