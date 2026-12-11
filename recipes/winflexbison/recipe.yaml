@@ -14,7 +14,7 @@ source:
     - 001-build-with-mingw-w64.patch
 
 build:
-  number: 0
+  number: 1
   script:
     interpreter: brush
     file: build.sh

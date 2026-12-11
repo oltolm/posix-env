@@ -13,7 +13,7 @@ source:
     - 0001-semantic-recognize-cc-and-c-on-Windows.patch
 
 build:
-  number: 0
+  number: 1
   script:
     interpreter: brush
     content:

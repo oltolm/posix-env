@@ -14,7 +14,7 @@ source:
     - 0001-xzgrep-use-egrep-fgrep-environment.patch
 
 build:
-  number: 0
+  number: 1
   script:
     interpreter: brush
     file: build.sh

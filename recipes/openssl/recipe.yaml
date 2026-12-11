@@ -14,7 +14,7 @@ source:
     - 0002-arch-suffix.patch
 
 build:
-  number: 0
+  number: 1
   script:
     interpreter: brush
     file: build.sh
