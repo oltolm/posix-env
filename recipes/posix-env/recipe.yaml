@@ -15,7 +15,7 @@ source:
   - path: binmode.c
 
 build:
-  number: 35
+  number: 36
   script:
     interpreter: brush
     content:
@@ -115,11 +115,14 @@ tests:
         - echo AC_INIT([t],[1])> configure.ac
         - echo AC_PROG_GREP>> configure.ac
         - echo AC_PROG_SED>> configure.ac
+        - echo AC_PROG_CC>> configure.ac
+        - echo AC_EGREP_CPP([yes], [yes], [], [AC_MSG_ERROR([egrep found nothing])])>> configure.ac
         - echo AC_OUTPUT>> configure.ac
         - autoconf || exit /b 1
         - sh -c "CONFIG_SITE=no-such-file ./configure" || exit /b 1
         # ... and they are the environment's own, not the "best" on PATH.
         - sh -c "grep -qx \"GREP='$POSIX_ENV_PREFIX/bin/grep.exe'\" config.log" || exit /b 1
+        - sh -c "grep -qx \"ac_cv_path_EGREP_TRADITIONAL='$POSIX_ENV_PREFIX/bin/grep.exe -E'\" config.log" || exit /b 1
 
 about:
   license: MIT

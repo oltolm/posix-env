@@ -17,6 +17,9 @@ test -n "$build_alias" || build_alias=$(uname -m)-w64-mingw32
 : ${GREP=$posix_env_bin/grep.exe}
 : ${EGREP="$posix_env_bin/grep.exe -E"}
 : ${FGREP="$posix_env_bin/grep.exe -F"}
+# Autoconf 2.72's AC_EGREP_CPP and AC_EGREP_HEADER ignore EGREP and test a
+# grep that is not GNU with diff, which the environment need not have.
+: ${EGREP_TRADITIONAL=$posix_env_bin/grep.exe}
 
 # Searches for a POSIX shell that look only in /bin-style directories of a
 # colon-separated PATH (gzip's AC_PROG_SHELL-like check) find none and fall

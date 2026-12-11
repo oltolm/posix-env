@@ -5,7 +5,7 @@ sh test/show-activation.sh > activated.txt || exit 1
 set --
 for v in POSIX_ENV_PREFIX CONDA_PREFIX POSIX_ENV_LAUNCHER CONFIG_SHELL SHELL \
     PATH_SEPARATOR CONFIG_SITE ac_executable_extensions GREP EGREP FGREP SED \
-    PERL5SHELL lt_cv_deplibs_check_method lt_cv_file_magic_cmd; do
+    EGREP_TRADITIONAL PERL5SHELL lt_cv_deplibs_check_method lt_cv_file_magic_cmd; do
   set -- "$@" -u "$v"
 done
 test -z "${POSIX_ENV_SET_LANG-}" || set -- "$@" -u LANG -u POSIX_ENV_SET_LANG

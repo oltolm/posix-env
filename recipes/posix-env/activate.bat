@@ -32,6 +32,9 @@
 @set "GREP=%POSIX_ENV_PREFIX%/bin/grep.exe"
 @set "EGREP=%POSIX_ENV_PREFIX%/bin/grep.exe -E"
 @set "FGREP=%POSIX_ENV_PREFIX%/bin/grep.exe -F"
+@rem Autoconf 2.72's AC_EGREP_CPP and AC_EGREP_HEADER ignore EGREP and test
+@rem a grep that is not GNU with diff, which the environment need not have.
+@set "EGREP_TRADITIONAL=%POSIX_ENV_PREFIX%/bin/grep.exe"
 @set "SED=%POSIX_ENV_PREFIX%/bin/sed.exe"
 @rem Win32 perl hands commands to its shell the way cmd.exe expects them.
 @set "PERL5SHELL=%POSIX_ENV_PREFIX%/bin/perlsh.exe"

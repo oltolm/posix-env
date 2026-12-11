@@ -43,6 +43,7 @@ if test -z "${POSIX_ENV_PREFIX-}"; then
   GREP=$POSIX_ENV_PREFIX/bin/grep.exe
   EGREP="$POSIX_ENV_PREFIX/bin/grep.exe -E"
   FGREP="$POSIX_ENV_PREFIX/bin/grep.exe -F"
+  EGREP_TRADITIONAL=$POSIX_ENV_PREFIX/bin/grep.exe
   SED=$POSIX_ENV_PREFIX/bin/sed.exe
   PERL5SHELL=$POSIX_ENV_PREFIX/bin/perlsh.exe
   lt_cv_deplibs_check_method='file_magic file format (pei*-i386(.*architecture: i386)?|pe-arm-wince|pei?-x86-64)'
@@ -54,5 +55,5 @@ if test -z "${POSIX_ENV_PREFIX-}"; then
   fi
   export POSIX_ENV_PREFIX PATH CONDA_PREFIX POSIX_ENV_LAUNCHER CONFIG_SHELL SHELL \
     PATH_SEPARATOR CONFIG_SITE ac_executable_extensions GREP EGREP FGREP SED \
-    PERL5SHELL lt_cv_deplibs_check_method lt_cv_file_magic_cmd
+    EGREP_TRADITIONAL PERL5SHELL lt_cv_deplibs_check_method lt_cv_file_magic_cmd
 fi

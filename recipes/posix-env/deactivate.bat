@@ -8,6 +8,7 @@
 @set "GREP="
 @set "EGREP="
 @set "FGREP="
+@set "EGREP_TRADITIONAL="
 @set "SED="
 @set "PERL5SHELL="
 @set "lt_cv_deplibs_check_method="

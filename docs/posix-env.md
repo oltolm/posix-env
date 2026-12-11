@@ -234,6 +234,7 @@ variables; the posix-env package's test compares what they set.
 | `build_alias=x86_64-w64-mingw32` | `config.guess` recognizes MinGW only by MSYS's `uname -s` |
 | `ac_executable_extensions=.exe` | autoconf's program search tries `gcc`, not `gcc.exe` |
 | `SED`, `GREP`, `EGREP`, `FGREP` | `AC_PROG_SED`/`AC_PROG_GREP` search all of `PATH` and can pick a text-mode tool from the toolchain directory |
+| `EGREP_TRADITIONAL` | autoconf 2.72's `AC_EGREP_CPP`/`AC_EGREP_HEADER` ignore `EGREP` and test a grep that is not GNU with `diff`, which the environment need not have |
 | `ac_cv_path_shell` | some POSIX-shell searches look only in `/bin`-style directories |
 | `lt_cv_deplibs_check_method`, `lt_cv_file_magic_cmd` | without a `file` command, libtool 2.2.x falls back to an i386-only pattern and builds no DLL that depends on an x86-64 import library |
 | `LDFLAGS`: `utf8-manifest.o` | UTF-8 active code page; `posix_env_manifest=no` opts out for packages with their own manifest |
