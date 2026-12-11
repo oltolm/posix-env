@@ -32,7 +32,7 @@ in a local channel only; no package from any conda channel. The toolchain
 - [x] Release sources only, no git snapshots (brush updated to 0.5.0).
 - [x] uutils-coreutils 0.12.0: one `coreutils.exe` plus `share\uutils-coreutils\utilities.txt`; post-link `.bat` hard-links each name, pre-unlink `.bat` deletes them. Add `--features openssl` once openssl is packaged (it only speeds up md5/sha digests).
 - [x] scriptexe 0.1.0 (`libexec\posix-env\scriptexe.exe`).
-- [x] winflexbison 2.5.25 release plus a backport of upstream a243a1c (CMake without MSVC); `yacc` needs `sh` at run time.
+- [x] winflexbison 2.5.26 release (builds with CMake without MSVC); `yacc` needs `sh` at run time.
 - [x] gmp 6.3.0 (shared only; `CC="gcc -std=gnu17"`, GCC 16's C23 default breaks its configure probes) and mpfr 4.2.2.
 - [x] gawk 5.4.1 with the pc/ port and MPFR. The pc/ Makefile also has readline targets: add readline once it is packaged.
 - [x] brush 0.5.0: recipe and `C:\src\brush` `windows-native` synchronized with 27 patches; 0007, 0014, and 0017 are covered upstream, and 0025 retains only its regression test. Libtool/gettext substitutions live in posix-env-prepare. `sh`/`bash` hard links via link scripts.

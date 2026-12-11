@@ -1,5 +1,5 @@
 context:
-  version: "2.5.25"
+  version: "2.5.26"
 
 package:
   name: winflexbison
@@ -7,16 +7,14 @@ package:
 
 source:
   url: https://github.com/lexxmark/winflexbison/archive/refs/tags/v${{ version }}.tar.gz
-  sha256: 8e1b71e037b524ba3f576babb0cf59182061df1f19cd86112f085a882560f60b
+  sha256: 9b4bbddc13d4ff53593b4d660aa7e6fcd30febf3127daa5043ebe5cc5b679770
   patches:
-    # 2.5.25 builds only with MSVC; the next upstream commit fixes CMake.
-    - 000-backport-a243a1c-non-msvc-cmake.patch
     # C90 is too old for mingw-w64's headers, and two MSVC substitutes clash
     # with what mingw-w64 provides.
     - 001-build-with-mingw-w64.patch
 
 build:
-  number: 4
+  number: 0
   script:
     interpreter: brush
     file: build.sh

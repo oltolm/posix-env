@@ -7,7 +7,8 @@ cmake -S . -B build -G Ninja \
   -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
   -DCMAKE_EXE_LINKER_FLAGS="$pe/utf8-manifest.o $pe/c-locale.o $pe/binmode.o -Wl,--wrap=__imp_setlocale -Wl,--wrap=__imp__wsetlocale"
-cmake --build build
+# Only the programs: the test suite's C++ targets take MSVC-only flags.
+cmake --build build --target win_flex win_bison
 
 # The programs land in the source tree's bin/Release, with bison's data
 # directory, which win_bison looks for next to its executable.
