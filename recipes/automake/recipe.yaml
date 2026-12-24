@@ -13,7 +13,7 @@ source:
     - 0002-win32-exit-status.patch
 
 build:
-  number: 0
+  number: 1
   script:
     interpreter: brush
     file: build.sh

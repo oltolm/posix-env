@@ -14,7 +14,7 @@ source:
     - 0001-find-join-entries-below-a-starting-point-with-on-Win.patch
 
 build:
-  number: 0
+  number: 1
   script:
     interpreter: brush
     content:
