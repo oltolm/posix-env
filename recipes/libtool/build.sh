@@ -4,6 +4,11 @@
 touch aclocal.m4 libltdl/aclocal.m4
 touch configure libltdl/configure config-h.in libltdl/config-h.in
 touch Makefile.in libltdl/Makefile.in
+# The manual depends on configure through its version stamp; rebuilding it
+# needs makeinfo.
+touch doc/stamp-vti
+touch doc/version.texi
+touch doc/libtool.info
 
 ./configure --prefix="$PREFIX" --enable-shared --disable-static
 # The patches change ltmain.in, which the man pages depend on; regenerating
