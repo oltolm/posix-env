@@ -1,0 +1,44 @@
+func_normal_abspath: accept paths with a Windows drive
+
+C:/dir was taken for a relative path and appended to `pwd`, which is
+itself C:/... in a native Windows shell.  The loop that takes the path apart
+expects a leading slash and never ended, so linking a DLL with
+-bindir C:/... hung (libarchive 3.8.12 passes -bindir on Windows).
+
+--- a/build-aux/funclib.sh
++++ b/build-aux/funclib.sh
+@@ -916,6 +916,7 @@
+ 		s|/\.$|/|'
+     _G_collapseslashes='s|/\{1,\}|/|g'
+     _G_finalslash='s|/*$|/|'
++    _G_backslashes='s|\\|/|g'
+ 
+     # Start from root dir and reassemble the path.
+     func_normal_abspath_result=
+@@ -940,7 +941,7 @@
+         # over CIFS/SMB, so we conserve a leading double slash if found.
+         func_normal_abspath_altnamespace=/
+         ;;
+-      /*)
++      /* | [a-zA-Z]:[\\/]*)
+         # Absolute path, do nothing.
+         ;;
+       *)
+@@ -949,6 +950,17 @@
+         ;;
+     esac
+ 
++    # Set a Windows drive aside, here and in $cwd: the loop below ends
++    # only for paths that start with a slash.
++    case $func_normal_abspath_tpath in
++      [a-zA-Z]:[\\/]*)
++        func_normal_abspath_altnamespace=`$ECHO "$func_normal_abspath_tpath" \
++          | $SED -e 's|^\(..\).*|\1|'`
++        func_normal_abspath_tpath=`$ECHO "$func_normal_abspath_tpath" \
++          | $SED -e 's|^..||' -e "$_G_backslashes"`
++        ;;
++    esac
++
+     # Cancel out all the simple stuff to save iterations.  We also want
+     # the path to end with a slash for ease of parsing, so make sure
+     # there is one (and only one) here.

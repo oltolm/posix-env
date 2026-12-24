@@ -21,9 +21,11 @@ source:
     # Not from MSYS2: PROG.exe in the program searches, and inline-source
     # recursing through sh.
     - 0015-windows-programs-and-scripts.patch
+    # -bindir C:/... looped forever.
+    - 0016-func_normal_abspath-Windows-drives.patch
 
 build:
-  number: 3
+  number: 4
   script:
     interpreter: brush
     file: build.sh
@@ -57,12 +59,14 @@ tests:
         - echo AC_OUTPUT>> configure.ac
         - echo lib_LTLIBRARIES = libt.la> Makefile.am
         - echo libt_la_SOURCES = t.c>> Makefile.am
-        - echo libt_la_LDFLAGS = -no-undefined>> Makefile.am
+        # -bindir with a drive, as libarchive passes it (patch 0016).
+        - echo libt_la_LDFLAGS = -no-undefined -bindir $(bindir)>> Makefile.am
         - echo int t (void) { return 0; }> t.c
         - autoreconf -fi || exit /b 1
-        - sh ./configure || exit /b 1
+        - sh ./configure --prefix=C:/t || exit /b 1
         - make || exit /b 1
         - if not exist .libs\libt-0.dll exit /b 1
+        - findstr /c:"dlname='../bin/libt-0.dll'" .libs\libt.lai || exit /b 1
 
 about:
   homepage: https://www.gnu.org/software/libtool/
