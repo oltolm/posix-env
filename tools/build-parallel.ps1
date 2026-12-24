@@ -132,6 +132,8 @@ try {
   while ($waiting.Count -or $running.Count) {
     foreach ($build in @($running | Where-Object { $_.Process.HasExited })) {
       $running.Remove($build)
+      # HasExited can be true before the exit time is set.
+      $build.Process.WaitForExit()
       $time = '{0:n0} s' -f ($build.Process.ExitTime - $build.Started).TotalSeconds
       $message = $null
       if ($build.Process.ExitCode -ne 0) {
