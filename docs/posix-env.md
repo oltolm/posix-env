@@ -110,6 +110,7 @@ toolchain works; MSYS2's UCRT64 one is the default.
 ```
 powershell -ExecutionPolicy Bypass -File tools\fetch.ps1
 build RECIPE [RECIPE...] [-- rattler-build options]
+build --parallel RECIPE [RECIPE...]
 ```
 
 - `tools\fetch.ps1` downloads the pinned `rattler-build.exe` and
@@ -121,6 +122,12 @@ build RECIPE [RECIPE...] [-- rattler-build options]
   skipped ("Skipping build for ..."): rattler-build would keep the old
   file's size and hash in `repodata.json`, and installs would fail. Raise
   `build.number` to build a changed recipe.
+- `build --parallel` (`tools\build-parallel.ps1`) builds the recipes at the
+  same time; one that needs another waits for it. All builds draw their jobs
+  from one pool with a slot per processor, a GNU make jobserver passed in
+  `MAKEFLAGS`, instead of running one job per processor each. This needs
+  `make` 4.4.1 build 7 in the build environment; an older one uses its own
+  `-jN`. Logs are in `output\parallel\RECIPE.log`.
 - GitHub Actions builds changed recipes on pushes to `master` and on pull
   requests. Each recipe gets a clean Windows job and uses the published
   posix-env channel only to provide its build dependencies. The resulting
