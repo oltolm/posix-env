@@ -13,14 +13,13 @@ param(
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 
-# Local recipes and deliberately pinned versions are not compared upstream.
+# Local recipes are not compared upstream.
 $skip = @{
   expect = 'posix-env implementation'
   libsystre = 'local compatibility library'
   'posix-env' = 'this repository'
   'posix-env-prepare' = 'this repository'
   scriptexe = 'this repository'
-  tcl = 'Tcl 9 is incompatible; the recipe stays on Tcl 8.6'
 }
 
 # Non-GNU, non-GitHub release directories.  The named capture must contain
@@ -31,6 +30,8 @@ $listings = @{
   file = @('https://astron.com/pub/file/', 'file-(?<version>\d+(?:\.\d+)+)\.tar\.gz')
   less = @('https://www.greenwoodsoftware.com/less/download.html', 'less-(?<version>\d+)\.tar\.gz')
   pkgconf = @('https://distfiles.ariadne.space/pkgconf/', 'pkgconf-(?<version>\d+(?:\.\d+)+)\.tar\.xz')
+  # Tcl 9 is incompatible; the recipe stays on 8.6.
+  tcl = @('https://sourceforge.net/projects/tcl/files/Tcl/', '/files/Tcl/(?<version>8\.6\.\d+)/')
 }
 
 $webCache = @{}
