@@ -24,9 +24,12 @@ source:
     - 009-relocate-localedir.patch
     # Binary I/O kept the CR of CRLF makefile lines (gcc's -MF files).
     - 010-strip-cr-on-windows.patch
+    # posix-env: independent makes can share one job pool
+    # (tools\build-parallel.ps1).
+    - 011-share-external-job-pool.patch
 
 build:
-  number: 6
+  number: 7
   script:
     interpreter: brush
     content:
@@ -45,7 +48,10 @@ requirements:
     - libiconv
 
 tests:
-  - script:
+  - files:
+      recipe:
+        - test/
+    script:
       interpreter: cmd
       content:
         - make --version
@@ -60,6 +66,8 @@ tests:
         - '>>crlf.mk echo  b'
         - '>>crlf.mk echo a b: ; @echo ok $@'
         - make -f crlf.mk | findstr /b /c:"ok b" || exit /b 1
+        # A shared job pool (patch 011).
+        - '"%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -File test\pool.ps1 || exit /b 1'
 
 about:
   homepage: https://www.gnu.org/software/make/

@@ -1,0 +1,48 @@
+Let independent top-level makes share one jobserver
+
+A make at MAKELEVEL 0 that finds --jobserver-auth in MAKEFLAGS was not
+started by another make: something else provides a job pool for several
+builds (posix-env's build-parallel.ps1).  GNU make leaves such a pool when
+it is given -jN, as every recipe does, and starts a jobserver of its own.
+Stay in the pool instead; N is then only a request to run in parallel.
+Without -jN, "-j1" in MAKEFLAGS keeps a make serial, so that "make
+install" does not become parallel only because there is a pool.
+
+diff --git a/src/main.c b/src/main.c
+index b8ccc34..8ccf2af 100644
+--- a/src/main.c
++++ b/src/main.c
+@@ -1872,8 +1872,18 @@ main (int argc, char **argv, char **envp)
+ 
+   if (jobserver_auth)
+     {
++      /* posix-env: a top-level make that finds a jobserver in the environment
++         was given a pool shared by independent builds.  -jN on the command
++         line then means "in parallel" and draws from that pool; without -jN,
++         "-j1" in MAKEFLAGS keeps this make serial.  */
++      int shared_pool = makelevel == 0 && argv_slots != INVALID_JOB_SLOTS;
++
++      if (makelevel == 0 && argv_slots == INVALID_JOB_SLOTS
++          && arg_job_slots == 1)
++        ;
++
+       /* We're a child in an existing jobserver group.  */
+-      if (argv_slots == INVALID_JOB_SLOTS)
++      else if (argv_slots == INVALID_JOB_SLOTS || (shared_pool && argv_slots != 1))
+         {
+           /* There's no -j option on the command line: check authorization.  */
+           if (jobserver_parse_auth (jobserver_auth))
+@@ -1881,8 +1891,11 @@ main (int argc, char **argv, char **envp)
+             goto job_setup_complete;
+ 
+           /* Oops: we have jobserver-auth but it's invalid :(.  */
+-          O (error, NILF, _("warning: jobserver unavailable: using -j1.  Add '+' to parent make rule."));
+-          arg_job_slots = 1;
++          if (! shared_pool)
++            {
++              O (error, NILF, _("warning: jobserver unavailable: using -j1.  Add '+' to parent make rule."));
++              arg_job_slots = 1;
++            }
+         }
+ 
+       /* The user provided a -j setting on the command line so use it: we're
