@@ -62,7 +62,7 @@ check "#! argument" [catch {exec ./script3} msg] 1
 if {![catch {file link -symbolic scriptlink [file normalize script]}]} {
     check "symlink to #!" [exec ./scriptlink y] "1 y"
 
-    # A directory with file links, one dangling, is deleted (0009).
+    # A directory with file links, one dangling, is deleted.
     file mkdir tree
     file link -symbolic tree/good [file normalize script]
     exec cmd /c mklink tree\\dangling nothing > NUL
